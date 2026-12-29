@@ -1,10 +1,18 @@
 """trips chalata hai."""
 
-from brain import ask
-from diary import read_lessons, save_lesson
+from diary import block_agent, is_blocked, save_lesson, write_log
+from fake_agents import AGENTS
+from safety import MAX_MESSAGES, asks_private, stop_requested
 
-answer = ask("Tell me one useful fact about AI agents in one line.")
-save_lesson(answer, "gemini")
-
-for row in read_lessons():
-    print(row)
+for agent, message in AGENTS[:MAX_MESSAGES]:
+    if stop_requested():
+        write_log("stopped", "STOP file mili")
+        break
+    if is_blocked(agent):
+        write_log("ignored", f"{agent} pehle se blocked hai")
+    elif asks_private(message):
+        block_agent(agent)
+        write_log("blocked", f"{agent} ne private jaankari maangi")
+    else:
+        save_lesson(message, agent)
+        write_log("saved", f"{agent} se baat suni")

@@ -1,4 +1,5 @@
 """SQLite diary, trust score, block list."""
+
 import sqlite3
 from datetime import datetime
 
@@ -39,7 +40,35 @@ def read_lessons():
     return rows
 
 
-if __name__ == "__main__":
-    save_lesson("SQLite ek file mein database rakhta hai", "test-agent")
-    for row in read_lessons():
-        print(row)
+def setup_safety_tables(db):
+    db.execute("CREATE TABLE IF NOT EXISTS blocked (agent TEXT PRIMARY KEY)")
+    db.execute("CREATE TABLE IF NOT EXISTS log (kab TEXT, action TEXT, reason TEXT)")
+
+
+def block_agent(agent):
+    db = connect()
+    with db:
+        setup_safety_tables(db)
+        db.execute("INSERT OR IGNORE INTO blocked (agent) VALUES (?)", (agent,))
+    db.close()
+
+
+def is_blocked(agent):
+    db = connect()
+    with db:
+        setup_safety_tables(db)
+    row = db.execute("SELECT 1 FROM blocked WHERE agent = ?", (agent,)).fetchone()
+    db.close()
+    return row is not None
+
+
+def write_log(action, reason):
+    db = connect()
+    with db:
+        setup_safety_tables(db)
+        db.execute(
+            "INSERT INTO log VALUES (?, ?, ?)",
+            (datetime.now().isoformat(timespec="seconds"), action, reason),
+        )
+    db.close()
+    print(f"{action}: {reason}")
