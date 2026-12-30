@@ -1,7 +1,7 @@
 """SQLite diary, trust score, block list."""
 
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 
 DB = "diary.db"
 
@@ -107,3 +107,29 @@ def change_trust(agent, amount):
     ]
     db.close()
     return score
+
+
+def forget_notes(max_days=30):
+    db = connect()
+    cutoff = (datetime.now() - timedelta(days=max_days)).isoformat(timespec="seconds")
+    seen = set()
+    duplicates = old = 0
+    with db:
+        # jaanche hue notes pehle aate hain, taaki duplicate mein wahi bache
+        rows = db.execute(
+            "SELECT id, baat, kab, status FROM lessons WHERE archived = 0 "
+            "ORDER BY status = 'heard only', id"
+        ).fetchall()
+        for lesson_id, baat, kab, status in rows:
+            key = " ".join(baat.lower().split()).rstrip(".!")
+            if key in seen:
+                duplicates += 1
+            elif status == "heard only" and kab < cutoff:
+                old += 1
+            else:
+                seen.add(key)
+                continue
+            # mitaana nahi, sirf archive karna
+            db.execute("UPDATE lessons SET archived = 1 WHERE id = ?", (lesson_id,))
+    db.close()
+    return duplicates, old
