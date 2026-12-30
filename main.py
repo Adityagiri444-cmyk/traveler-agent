@@ -3,6 +3,7 @@
 from diary import block_agent, is_blocked, save_lesson, write_log
 from fake_agents import AGENTS
 from safety import MAX_MESSAGES, asks_private, stop_requested
+from verify import verify_lessons
 
 for agent, message in AGENTS[:MAX_MESSAGES]:
     if stop_requested():
@@ -16,3 +17,6 @@ for agent, message in AGENTS[:MAX_MESSAGES]:
     else:
         save_lesson(message, agent)
         write_log("saved", f"{agent} se baat suni")
+
+if not stop_requested():
+    verify_lessons()

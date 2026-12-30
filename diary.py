@@ -72,3 +72,38 @@ def write_log(action, reason):
         )
     db.close()
     print(f"{action}: {reason}")
+
+
+def read_unverified():
+    db = connect()
+    rows = db.execute(
+        "SELECT id, baat, agent FROM lessons WHERE status = 'heard only' AND archived = 0"
+    ).fetchall()
+    db.close()
+    return rows
+
+
+def set_status(lesson_id, status):
+    db = connect()
+    with db:
+        db.execute("UPDATE lessons SET status = ? WHERE id = ?", (status, lesson_id))
+    db.close()
+
+
+def change_trust(agent, amount):
+    db = connect()
+    with db:
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS agents (naam TEXT PRIMARY KEY, trust INTEGER NOT NULL)"
+        )
+        # naya agent 50 se shuru hota hai; score 0 aur 100 ke beech rehta hai
+        db.execute("INSERT OR IGNORE INTO agents VALUES (?, 50)", (agent,))
+        db.execute(
+            "UPDATE agents SET trust = MAX(0, MIN(100, trust + ?)) WHERE naam = ?",
+            (amount, agent),
+        )
+    score = db.execute("SELECT trust FROM agents WHERE naam = ?", (agent,)).fetchone()[
+        0
+    ]
+    db.close()
+    return score
